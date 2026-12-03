@@ -44,13 +44,13 @@ export default function WorkflowsPage() {
         
         switch (action) {
             case "start":
-                success = await activateWorkflow(workflowId);
+                success = Boolean(await activateWorkflow(workflowId));
                 break;
             case "pause":
-                success = await deactivateWorkflow(workflowId);
+                success = Boolean(await deactivateWorkflow(workflowId));
                 break;
             case "execute":
-                success = await executeWorkflow(workflowId);
+                success = Boolean(await executeWorkflow(workflowId));
                 break;
             default:
                 console.log(`${action} workflow ${workflowId}`);

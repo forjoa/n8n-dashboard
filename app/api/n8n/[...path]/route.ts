@@ -1,8 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-type RouteParams = { params: { path: string[] } }
+// Next.js 15: dynamic route params are a Promise.
+type RouteParams = { params: Promise<{ path: string[] }> }
 
-async function handleProxy(request: NextRequest, params: RouteParams['params']) {
+// The target URL comes from the client, so refuse internal hosts (basic SSRF guard).
+function isPrivateHost(hostname: string) {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h === '0.0.0.0' || h === '::1') return true
+  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
+  if (!m) return false
+  const [a, b] = [Number(m[1]), Number(m[2])]
+  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
+}
+
+async function handleProxy(request: NextRequest, paramsPromise: RouteParams['params']) {
+  const params = await paramsPromise
   const baseUrlHeader = request.headers.get('x-n8n-url') || ''
   const apiKeyHeader = request.headers.get('x-n8n-api-key') || request.headers.get('x-n8n-key') || ''
 
@@ -16,6 +28,16 @@ async function handleProxy(request: NextRequest, params: RouteParams['params']) 
     baseUrl = 'https://' + baseUrl
   }
   baseUrl = baseUrl.replace(/\/+$/, '')
+
+  let host = ''
+  try {
+    host = new URL(baseUrl).hostname
+  } catch {
+    return NextResponse.json({ error: 'Invalid n8n URL' }, { status: 400 })
+  }
+  if (isPrivateHost(host)) {
+    return NextResponse.json({ error: 'Private or local n8n hosts cannot be reached from the hosted dashboard' }, { status: 400 })
+  }
 
   const path = Array.isArray(params?.path) ? params.path.join('/') : ''
   const search = request.nextUrl.search || ''

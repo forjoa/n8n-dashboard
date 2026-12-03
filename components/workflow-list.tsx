@@ -60,13 +60,13 @@ export default function WorkflowList({ onWorkflowAction, onlyActive }: WorkflowL
     
     switch (action) {
       case 'activate':
-        success = await activateWorkflow(workflowId)
+        success = Boolean(await activateWorkflow(workflowId))
         break
       case 'deactivate':
-        success = await deactivateWorkflow(workflowId)
+        success = Boolean(await deactivateWorkflow(workflowId))
         break
       case 'execute':
-        success = await executeWorkflow(workflowId)
+        success = Boolean(await executeWorkflow(workflowId))
         break
       default:
         console.log(`Unknown action: ${action}`)

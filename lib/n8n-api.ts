@@ -21,6 +21,28 @@ export interface N8nExecution {
   retryOf?: string
 }
 
+/** Fields read from n8n's public API (GET /workflows, GET /executions). */
+interface RawWorkflow {
+  id: string
+  name: string
+  active: boolean
+  createdAt: string
+  updatedAt: string
+  nodes?: unknown[]
+  /** Keyed by source node name. */
+  connections?: Record<string, unknown>
+}
+
+interface RawExecution {
+  id: string
+  workflowId: string
+  status: N8nExecution['status']
+  startedAt: string
+  finishedAt?: string
+  mode: N8nExecution['mode']
+  retryOf?: N8nExecution['retryOf']
+}
+
 export interface N8nCredentials {
   url: string | null
   apiKey: string | null
@@ -86,14 +108,14 @@ class N8nApiService {
       const data = await response.json()
 
       // Transform the n8n API response to our N8nWorkflow format
-      return data.data.map((workflow: any) => ({
+      return (data.data as RawWorkflow[]).map((workflow) => ({
         id: workflow.id,
         name: workflow.name,
         active: workflow.active,
         createdAt: workflow.createdAt,
         updatedAt: workflow.updatedAt,
         nodes: workflow.nodes?.length || 0,
-        connections: workflow.connections?.length || 0
+        connections: Object.keys(workflow.connections ?? {}).length
       }))
     } catch (error) {
       console.error('Error fetching workflows:', error)
@@ -127,7 +149,7 @@ class N8nApiService {
       const data = await response.json()
 
       // Transform the n8n API response to our N8nExecution format
-      return data.data.map((execution: any) => ({
+      return (data.data as RawExecution[]).map((execution) => ({
         id: execution.id,
         workflowId: execution.workflowId,
         status: execution.status,

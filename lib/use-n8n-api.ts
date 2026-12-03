@@ -25,8 +25,8 @@ export function useN8nApi() {
         showSuccess(successMessage)
       }
       return result
-    } catch (error: any) {
-      const message = errorMessage || error.message || 'An unexpected error occurred'
+    } catch (error: unknown) {
+      const message = errorMessage || (error instanceof Error ? error.message : '') || 'An unexpected error occurred'
       showError(message)
       return null
     } finally {

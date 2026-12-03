@@ -32,7 +32,7 @@ export default function ConnectionError({ onRetry }: { onRetry: () => void }) {
       <CardContent>
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            We couldn't establish a connection to your n8n instance. Please check the following:
+            We couldn&apos;t establish a connection to your n8n instance. Please check the following:
           </p>
           
           <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground">

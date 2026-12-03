@@ -1,5 +1,5 @@
-// lib/n8n-api.test.ts
-import { n8nApi } from './n8n-api'
+// scripts/smoke-n8n-api.ts — manual check against a real n8n (N8N_TEST_URL, N8N_TEST_API_KEY)
+import { n8nApi } from '../lib/n8n-api'
 
 // This is a simple test to verify the API functions are working
 async function testN8nApi() {

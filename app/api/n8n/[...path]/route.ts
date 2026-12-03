@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isPrivateHost } from '@/lib/private-host'
 
 // Next.js 15: dynamic route params are a Promise.
 type RouteParams = { params: Promise<{ path: string[] }> }
 
 // The target URL comes from the client, so refuse internal hosts (basic SSRF guard).
-function isPrivateHost(hostname: string) {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h === '0.0.0.0' || h === '::1') return true
-  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
-  if (!m) return false
-  const [a, b] = [Number(m[1]), Number(m[2])]
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
-}
-
 async function handleProxy(request: NextRequest, paramsPromise: RouteParams['params']) {
   const params = await paramsPromise
   const baseUrlHeader = request.headers.get('x-n8n-url') || ''
@@ -79,8 +71,8 @@ async function handleProxy(request: NextRequest, paramsPromise: RouteParams['par
       status: upstreamResponse.status,
       headers: responseHeaders,
     })
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Upstream request failed', details: error?.message || 'unknown' }, { status: 502 })
+  } catch (error: unknown) {
+    return NextResponse.json({ error: 'Upstream request failed', details: error instanceof Error ? error.message : 'unknown' }, { status: 502 })
   }
 }
 
